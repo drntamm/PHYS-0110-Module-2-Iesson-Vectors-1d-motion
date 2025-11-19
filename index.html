@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Physics Interactive: Vectors & Motion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    
+    <!-- MathJax for LaTeX rendering -->
+    <script>
+    MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true
+      },
+      svg: {
+        fontCache: 'global'
+      },
+      startup: {
+        typeset: false // Prevent initial automatic typesetting to handle it manually
+      }
+    };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            overflow-x: hidden;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+
+        /* Animation Utilities */
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Range Slider Customization */
+        input[type=range] {
+            -webkit-appearance: none; 
+            background: transparent; 
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #3b82f6;
+            margin-top: -8px;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #cbd5e1;
+            border-radius: 2px;
+        }
+
+        /* Game Elements */
+        .draggable-item {
+            cursor: grab;
+            transition: all 0.2s;
+        }
+        .draggable-item:active {
+            cursor: grabbing;
+            transform: scale(0.95);
+        }
+        
+        canvas {
+            touch-action: none;
+        }
+        
+        /* Math Output styling */
+        .math-step {
+            background: white;
+            border-left: 4px solid #3b82f6;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 0 4px 4px 0;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+    </style>
+</head>
+<body class="text-slate-800 h-screen flex flex-col md:flex-row overflow-hidden">
+
+    <!-- Sidebar Navigation -->
+    <aside class="bg-slate-900 text-white w-full md:w-64 flex-shrink-0 flex flex-col h-16 md:h-auto z-20 shadow-xl transition-all duration-300" id="sidebar">
+        <div class="p-4 flex items-center justify-between md:justify-center border-b border-slate-800">
+            <div class="flex items-center gap-2 font-bold text-xl tracking-tight">
+                <i class="fa-solid fa-atom text-blue-500"></i>
+                <span>PhysLab<span class="text-blue-500">.io</span></span>
+            </div>
+            <button id="mobile-menu-btn" class="md:hidden text-slate-400 hover:text-white">
+                <i class="fa-solid fa-bars text-xl"></i>
+            </button>
+        </div>
+
+        <nav class="flex-1 overflow-y-auto py-4 hidden md:block" id="nav-menu">
+            <div class="px-4 mb-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">Module 2 Content</div>
+            
+            <a href="#" onclick="router.navigate('dashboard')" class="nav-item flex items-center gap-3 px-4 py-3 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors border-r-4 border-transparent" data-target="dashboard">
+                <i class="fa-solid fa-gauge-high w-5 text-center"></i> Dashboard
+            </a>
+            
+            <a href="#" onclick="router.navigate('scalars')" class="nav-item flex items-center gap-3 px-4 py-3 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors border-r-4 border-transparent" data-target="scalars">
+                <i class="fa-solid fa-scale-balanced w-5 text-center"></i> Scalars vs Vectors
+            </a>
+
+            <a href="#" onclick="router.navigate('vectors')" class="nav-item flex items-center gap-3 px-4 py-3 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors border-r-4 border-transparent" data-target="vectors">
+                <i class="fa-solid fa-arrow-up-right-dots w-5 text-center"></i> Vector Sandbox
+            </a>
+
+            <a href="#" onclick="router.navigate('kinematics')" class="nav-item flex items-center gap-3 px-4 py-3 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors border-r-4 border-transparent" data-target="kinematics">
+                <i class="fa-solid fa-car-side w-5 text-center"></i> Kinematics Lab
+            </a>
+
+            <a href="#" onclick="router.navigate('calculator')" class="nav-item flex items-center gap-3 px-4 py-3 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors border-r-4 border-transparent" data-target="calculator">
+                <i class="fa-solid fa-calculator w-5 text-center"></i> Solver Tool
+            </a>
+
+            <a href="#" onclick="router.navigate('quiz')" class="nav-item flex items-center gap-3 px-4 py-3 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors border-r-4 border-transparent" data-target="quiz">
+                <i class="fa-solid fa-clipboard-question w-5 text-center"></i> Practice Quiz
+            </a>
+
+            <div class="mt-8 px-4">
+                <div class="bg-slate-800 rounded-lg p-4">
+                    <div class="text-xs text-slate-400 mb-1">Mastery Progress</div>
+                    <div class="w-full bg-slate-700 rounded-full h-2.5 mb-2">
+                        <div id="sidebar-progress" class="bg-blue-500 h-2.5 rounded-full transition-all duration-1000" style="width: 0%"></div>
+                    </div>
+                    <div class="text-right text-xs text-white font-mono" id="sidebar-percent">0%</div>
+                </div>
+            </div>
+        </nav>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col h-[calc(100vh-64px)] md:h-screen overflow-hidden relative">
+        
+        <!-- Header -->
+        <header class="bg-white h-16 shadow-sm flex items-center justify-between px-8 flex-shrink-0 z-10">
+            <h1 id="page-title" class="text-xl font-bold text-slate-800">Dashboard</h1>
+            <div class="flex items-center gap-4">
+                <div class="text-sm text-right hidden sm:block">
+                    <div class="font-semibold">Moses Ntam, Ph.D.</div>
+                    <div class="text-slate-500 text-xs">PHYS 01101-DL</div>
+                </div>
+                <div class="h-10 w-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold border border-blue-200">
+                    MN
+                </div>
+            </div>
+        </header>
+
+        <!-- Views Container -->
+        <div id="views-container" class="flex-1 overflow-y-auto p-6 md:p-8 scroll-smooth relative">
+            
+            <!-- VIEW: DASHBOARD -->
+            <div id="view-dashboard" class="view-section fade-in space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Welcome Card -->
+                    <div class="col-span-1 md:col-span-3 bg-gradient-to-r from-blue-600 to-indigo-700 rounded-2xl p-8 text-white shadow-lg">
+                        <h2 class="text-3xl font-bold mb-2">Welcome back, Student!</h2>
+                        <p class="text-blue-100 text-lg max-w-2xl">Continue your journey through vectors and one-dimensional motion. You've completed <span id="hero-percent" class="font-bold text-white">0%</span> of the module.</p>
+                        <button onclick="router.navigate('scalars')" class="mt-6 bg-white text-blue-700 px-6 py-2 rounded-lg font-semibold hover:bg-blue-50 transition shadow-md">
+                            Start Lesson <i class="fa-solid fa-arrow-right ml-2"></i>
+                        </button>
+                    </div>
+
+                    <!-- Stats Cards -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="h-10 w-10 rounded-lg bg-green-100 text-green-600 flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-check"></i>
+                            </div>
+                            <span class="text-xs font-bold text-slate-400 uppercase">Quiz Score</span>
+                        </div>
+                        <div class="text-3xl font-bold text-slate-800" id="dash-score">--</div>
+                        <div class="text-sm text-slate-500 mt-1">Last attempt</div>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="h-10 w-10 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-flask"></i>
+                            </div>
+                            <span class="text-xs font-bold text-slate-400 uppercase">Labs Visited</span>
+                        </div>
+                        <div class="text-3xl font-bold text-slate-800" id="dash-labs">0/3</div>
+                        <div class="text-sm text-slate-500 mt-1">Interactive Simulations</div>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="h-10 w-10 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-fire"></i>
+                            </div>
+                            <span class="text-xs font-bold text-slate-400 uppercase">Streak</span>
+                        </div>
+                        <div class="text-3xl font-bold text-slate-800">1 Day</div>
+                        <div class="text-sm text-slate-500 mt-1">Keep it up!</div>
+                    </div>
+                </div>
+
+                <h3 class="text-xl font-bold text-slate-800 mt-8">Module Roadmap</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 card-hover cursor-pointer" onclick="router.navigate('scalars')">
+                        <div class="flex justify-between items-start">
+                            <div class="h-8 w-8 rounded bg-blue-100 text-blue-600 flex items-center justify-center text-sm font-bold mb-3">1</div>
+                            <i class="fa-solid fa-circle-check text-slate-200 text-xl" id="check-scalars"></i>
+                        </div>
+                        <h4 class="font-bold text-slate-800">Scalars vs Vectors</h4>
+                        <p class="text-sm text-slate-500 mt-1">Learn the difference & play the sorting game.</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 card-hover cursor-pointer" onclick="router.navigate('vectors')">
+                        <div class="flex justify-between items-start">
+                            <div class="h-8 w-8 rounded bg-blue-100 text-blue-600 flex items-center justify-center text-sm font-bold mb-3">2</div>
+                             <i class="fa-solid fa-circle-check text-slate-200 text-xl" id="check-vectors"></i>
+                        </div>
+                        <h4 class="font-bold text-slate-800">Vector Addition</h4>
+                        <p class="text-sm text-slate-500 mt-1">Tip-to-Tail method graphical sandbox.</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 card-hover cursor-pointer" onclick="router.navigate('kinematics')">
+                        <div class="flex justify-between items-start">
+                            <div class="h-8 w-8 rounded bg-blue-100 text-blue-600 flex items-center justify-center text-sm font-bold mb-3">3</div>
+                             <i class="fa-solid fa-circle-check text-slate-200 text-xl" id="check-kinematics"></i>
+                        </div>
+                        <h4 class="font-bold text-slate-800">Kinematics</h4>
+                        <p class="text-sm text-slate-500 mt-1">Motion lab with graphs and cars.</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 card-hover cursor-pointer" onclick="router.navigate('quiz')">
+                        <div class="flex justify-between items-start">
+                            <div class="h-8 w-8 rounded bg-blue-100 text-blue-600 flex items-center justify-center text-sm font-bold mb-3">4</div>
+                             <i class="fa-solid fa-circle-check text-slate-200 text-xl" id="check-quiz"></i>
+                        </div>
+                        <h4 class="font-bold text-slate-800">Final Quiz</h4>
+                        <p class="text-sm text-slate-500 mt-1">Test your knowledge.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: SCALARS VS VECTORS -->
+            <div id="view-scalars" class="view-section hidden fade-in max-w-4xl mx-auto">
+                <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
+                    <div class="p-8 border-b border-slate-100">
+                        <h2 class="text-2xl font-bold text-slate-800 mb-2">Concept: Scalars vs. Vectors</h2>
+                        <p class="text-slate-600">Drag the quantities below into the correct category. A <strong>Scalar</strong> has only magnitude (size). A <strong>Vector</strong> has both magnitude AND direction.</p>
+                    </div>
+                    
+                    <div class="p-8 bg-slate-50">
+                        <!-- Game Area -->
+                        <div class="grid grid-cols-2 gap-8 mb-8">
+                            <!-- Scalar Bin -->
+                            <div id="bin-scalar" class="bg-blue-50 border-2 border-dashed border-blue-300 rounded-xl p-6 min-h-[200px] flex flex-col items-center transition-colors">
+                                <div class="text-blue-600 font-bold text-lg mb-4 uppercase tracking-widest"><i class="fa-solid fa-weight-scale mr-2"></i>Scalars</div>
+                                <div class="text-sm text-blue-400 pointer-events-none">Drop Scalars Here</div>
+                            </div>
+
+                            <!-- Vector Bin -->
+                            <div id="bin-vector" class="bg-purple-50 border-2 border-dashed border-purple-300 rounded-xl p-6 min-h-[200px] flex flex-col items-center transition-colors">
+                                <div class="text-purple-600 font-bold text-lg mb-4 uppercase tracking-widest"><i class="fa-solid fa-location-arrow mr-2"></i>Vectors</div>
+                                <div class="text-sm text-purple-400 pointer-events-none">Drop Vectors Here</div>
+                            </div>
+                        </div>
+
+                        <!-- Item Pool -->
+                        <div id="item-pool" class="flex flex-wrap justify-center gap-3">
+                            <!-- Items generated by JS -->
+                        </div>
+                        
+                        <div id="game-feedback" class="mt-6 text-center hidden">
+                            <div class="inline-block px-4 py-2 rounded-lg bg-green-100 text-green-700 font-bold">
+                                <i class="fa-solid fa-check mr-2"></i> Great Job! All items sorted correctly.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: VECTOR SANDBOX -->
+            <div id="view-vectors" class="view-section hidden fade-in h-full flex flex-col">
+                <div class="bg-white rounded-2xl shadow-lg flex-1 flex flex-col overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-800">Vector Addition Sandbox</h2>
+                            <p class="text-sm text-slate-500">Click on the canvas to add vectors tip-to-tail. Resultant equation: $\vec{R} = \vec{A} + \vec{B} + \dots$</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="vectorSim.clear()" class="px-4 py-2 text-sm bg-white border border-slate-300 rounded hover:bg-slate-50 text-slate-700">Clear</button>
+                            <button onclick="vectorSim.toggleResultant()" class="px-4 py-2 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 shadow-sm">Toggle Resultant</button>
+                        </div>
+                    </div>
+                    <div class="relative flex-1 bg-grid-pattern cursor-crosshair" id="vector-canvas-container">
+                        <canvas id="vectorCanvas" class="block w-full h-full"></canvas>
+                        <div class="absolute bottom-4 left-4 bg-white/90 backdrop-blur p-3 rounded shadow border border-slate-200 text-xs">
+                            <div><strong>Current Vector:</strong> <span id="vec-current">None</span></div>
+                            <div><strong>Resultant ($R$):</strong> <span id="vec-total">0 px</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: KINEMATICS LAB -->
+            <div id="view-kinematics" class="view-section hidden fade-in">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
+                    <!-- Controls -->
+                    <div class="lg:col-span-1 space-y-6">
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                            <h3 class="font-bold text-lg text-slate-800 mb-4 border-b pb-2">Lab Controls</h3>
+                            
+                            <div class="space-y-6">
+                                <div>
+                                    <div class="flex justify-between mb-2">
+                                        <label class="text-sm font-medium text-slate-600">Initial Velocity ($v_i$): <span id="val-vi" class="font-bold text-blue-600">0</span> m/s</label>
+                                    </div>
+                                    <input type="range" id="input-vi" min="-20" max="20" value="0" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                                    <div class="flex justify-between text-xs text-slate-400 mt-1">
+                                        <span>-20 m/s</span>
+                                        <span>+20 m/s</span>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="flex justify-between mb-2">
+                                        <label class="text-sm font-medium text-slate-600">Acceleration ($a$): <span id="val-a" class="font-bold text-orange-600">2</span> m/s²</label>
+                                    </div>
+                                    <input type="range" id="input-a" min="-10" max="10" step="0.5" value="2" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                                    <div class="flex justify-between text-xs text-slate-400 mt-1">
+                                        <span>-10 m/s²</span>
+                                        <span>+10 m/s²</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center gap-2">
+                                    <input type="checkbox" id="toggle-diagram" class="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500" checked>
+                                    <label for="toggle-diagram" class="text-sm text-slate-600 select-none">Show Motion Diagram (Dots)</label>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-3 pt-4">
+                                    <button onclick="kinematicsLab.reset()" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 font-medium transition">Reset</button>
+                                    <button onclick="kinematicsLab.togglePlay()" id="btn-play" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium shadow-md transition flex justify-center items-center gap-2">
+                                        <i class="fa-solid fa-play"></i> <span id="text-play">Start</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                            <h3 class="font-bold text-sm text-slate-400 uppercase mb-4">Real-time Data</h3>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="bg-slate-50 p-3 rounded border border-slate-100 text-center">
+                                    <div class="text-xs text-slate-500">Time ($t$)</div>
+                                    <div class="text-xl font-mono font-bold text-slate-800"><span id="data-t">0.0</span> s</div>
+                                </div>
+                                <div class="bg-slate-50 p-3 rounded border border-slate-100 text-center">
+                                    <div class="text-xs text-slate-500">Position ($x$)</div>
+                                    <div class="text-xl font-mono font-bold text-blue-600"><span id="data-x">0.0</span> m</div>
+                                </div>
+                                <div class="bg-slate-50 p-3 rounded border border-slate-100 text-center">
+                                    <div class="text-xs text-slate-500">Velocity ($v$)</div>
+                                    <div class="text-xl font-mono font-bold text-purple-600"><span id="data-v">0.0</span> m/s</div>
+                                </div>
+                                <div class="bg-slate-50 p-3 rounded border border-slate-100 text-center">
+                                    <div class="text-xs text-slate-500">Acceleration ($a$)</div>
+                                    <div class="text-xl font-mono font-bold text-orange-600"><span id="data-a">0.0</span> m/s²</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Visualization -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <!-- Animation Canvas -->
+                        <div class="bg-slate-900 rounded-xl shadow-inner overflow-hidden relative h-48 border-b-4 border-slate-700">
+                            <div class="absolute top-4 left-4 text-slate-400 text-xs font-mono">SIMULATION VIEW</div>
+                            <!-- Ruler markings -->
+                            <div class="absolute bottom-0 w-full flex justify-between px-10 text-slate-500 text-xs font-mono border-t border-slate-700 pt-1">
+                                <span>-50m</span><span>-25m</span><span>0m</span><span>25m</span><span>50m</span>
+                            </div>
+                            
+                            <!-- Motion Diagram Layer -->
+                            <div id="motion-diagram" class="absolute top-0 left-0 w-full h-full pointer-events-none">
+                                <!-- Dots injected via JS -->
+                            </div>
+
+                            <!-- The Car -->
+                            <div id="sim-car" class="absolute bottom-6 left-1/2 w-16 h-10 transition-transform duration-75 z-10" style="transform: translateX(-50%);">
+                                <!-- Car SVG -->
+                                <svg viewBox="0 0 64 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M4 20 H60 V32 H4 V20 Z" fill="#3b82f6"/>
+                                    <path d="M10 20 L16 8 H48 L54 20 Z" fill="#2563eb"/>
+                                    <circle cx="14" cy="32" r="6" fill="#1e293b"/>
+                                    <circle cx="50" cy="32" r="6" fill="#1e293b"/>
+                                    <circle cx="14" cy="32" r="2" fill="#94a3b8"/>
+                                    <circle cx="50" cy="32" r="2" fill="#94a3b8"/>
+                                </svg>
+                                <div class="absolute -top-6 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-[10px] px-2 py-0.5 rounded opacity-0 transition-opacity" id="car-label">Me</div>
+                            </div>
+                            
+                            <!-- Center Line -->
+                            <div class="absolute top-0 bottom-0 left-1/2 w-px bg-slate-700 border-l border-dashed border-slate-600"></div>
+                        </div>
+
+                        <!-- Graphs -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 h-64">
+                                <canvas id="chart-position"></canvas>
+                            </div>
+                            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 h-64">
+                                <canvas id="chart-velocity"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: CALCULATOR -->
+            <div id="view-calculator" class="view-section hidden fade-in max-w-3xl mx-auto pb-20">
+                <div class="bg-white rounded-2xl shadow-lg p-8 border border-slate-200">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-bold text-slate-800"><i class="fa-solid fa-calculator text-blue-500 mr-2"></i>Kinematic Solver</h2>
+                        <button onclick="calculator.generateProblem()" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow transition">
+                            <i class="fa-solid fa-shuffle mr-2"></i> Generate Practice Problem
+                        </button>
+                    </div>
+
+                    <!-- Problem Text Container -->
+                    <div id="calc-problem-text" class="hidden mb-6 p-5 bg-blue-50 border border-blue-200 rounded-lg text-blue-800 font-medium leading-relaxed shadow-sm">
+                        <!-- Text injected here -->
+                    </div>
+                    
+                    <p class="text-slate-600 mb-6 text-sm">Enter any <strong>3 known variables</strong> to solve for the others. Leave unknown fields empty.</p>
+                    
+                    <div class="grid grid-cols-2 gap-6 mb-8">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Initial Velocity ($v_i$)</label>
+                                <div class="flex items-center">
+                                    <input type="number" id="calc-vi" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-l-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Unknown">
+                                    <span class="bg-slate-200 p-3 border border-l-0 border-slate-300 rounded-r-lg text-slate-600 text-sm">m/s</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Final Velocity ($v_f$)</label>
+                                <div class="flex items-center">
+                                    <input type="number" id="calc-vf" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-l-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Unknown">
+                                    <span class="bg-slate-200 p-3 border border-l-0 border-slate-300 rounded-r-lg text-slate-600 text-sm">m/s</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Acceleration ($a$)</label>
+                                <div class="flex items-center">
+                                    <input type="number" id="calc-a" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-l-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Unknown">
+                                    <span class="bg-slate-200 p-3 border border-l-0 border-slate-300 rounded-r-lg text-slate-600 text-sm">m/s²</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Displacement ($\Delta x$)</label>
+                                <div class="flex items-center">
+                                    <input type="number" id="calc-dx" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-l-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Unknown">
+                                    <span class="bg-slate-200 p-3 border border-l-0 border-slate-300 rounded-r-lg text-slate-600 text-sm">m</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Time ($t$)</label>
+                                <div class="flex items-center">
+                                    <input type="number" id="calc-t" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-l-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Unknown">
+                                    <span class="bg-slate-200 p-3 border border-l-0 border-slate-300 rounded-r-lg text-slate-600 text-sm">s</span>
+                                </div>
+                            </div>
+                            <div class="pt-6">
+                                <button onclick="calculator.solve()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg shadow transition transform active:scale-95">
+                                    Calculate Step-by-Step
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="calc-results" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-6">
+                        <h3 class="text-slate-800 font-bold mb-4 text-lg"><i class="fa-solid fa-list-ol mr-2 text-blue-500"></i>Solution Steps</h3>
+                        <div id="calc-output" class="text-sm text-slate-700 space-y-3 font-serif leading-relaxed"></div>
+                    </div>
+                    <div id="calc-error" class="hidden bg-red-50 border border-red-200 rounded-xl p-4 text-red-700 text-sm font-bold">
+                        <i class="fa-solid fa-circle-exclamation mr-2"></i> Please enter exactly 3 known values.
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: QUIZ -->
+            <div id="view-quiz" class="view-section hidden fade-in max-w-2xl mx-auto pb-20">
+                <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
+                    <div class="bg-slate-800 p-6 text-white flex justify-between items-center">
+                        <h2 class="text-xl font-bold">Module 2 Assessment</h2>
+                        <div class="bg-slate-700 px-3 py-1 rounded text-sm">5 Questions</div>
+                    </div>
+                    
+                    <div id="quiz-container" class="p-8">
+                        <!-- Questions injected here -->
+                    </div>
+
+                    <div id="quiz-results" class="hidden p-8 text-center">
+                        <div class="text-6xl mb-4" id="result-icon">🎉</div>
+                        <h3 class="text-2xl font-bold text-slate-800 mb-2">Quiz Complete!</h3>
+                        <p class="text-slate-500 mb-6">You scored <span id="result-score" class="font-bold text-blue-600 text-xl">0/0</span></p>
+                        <button onclick="quiz.restart()" class="px-6 py-2 bg-slate-200 text-slate-700 rounded-lg font-bold hover:bg-slate-300">Try Again</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Scripts -->
+    <script>
+        // --- HELPER: Safe MathJax Typeset ---
+        const safeTypeset = (elements) => {
+            if (window.MathJax) {
+                // Check for promise-based typeset (v3 preferred)
+                if (window.MathJax.typesetPromise) {
+                    window.MathJax.typesetPromise(elements).catch(err => console.log('MathJax typesetting failed: ' + err.message));
+                } 
+                // Fallback to synchronous typeset if available and valid
+                else if (typeof window.MathJax.typeset === 'function') {
+                    window.MathJax.typeset(elements);
+                }
+            }
+        };
+
+        // --- STATE MANAGEMENT ---
+        const appState = {
+            progress: JSON.parse(localStorage.getItem('phys_progress')) || {
+                scalars: false,
+                vectors: false,
+                kinematics: false,
+                quiz: false
+            },
+            quizScore: localStorage.getItem('phys_quiz_score') || null,
+            currentView: 'dashboard'
+        };
+
+        const saveState = () => {
+            localStorage.setItem('phys_progress', JSON.stringify(appState.progress));
+            if(appState.quizScore !== null) localStorage.setItem('phys_quiz_score', appState.quizScore);
+            updateDashboardUI();
+        };
+
+        // --- ROUTER ---
+        const router = {
+            navigate: (viewId) => {
+                // Hide all
+                document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+                document.querySelectorAll('.nav-item').forEach(el => {
+                    el.classList.remove('bg-slate-800', 'text-white', 'border-blue-500');
+                    el.classList.add('text-slate-300', 'border-transparent');
+                });
+
+                // Show target
+                document.getElementById(`view-${viewId}`).classList.remove('hidden');
+                
+                // Update Nav
+                const activeNav = document.querySelector(`.nav-item[data-target="${viewId}"]`);
+                if(activeNav) {
+                    activeNav.classList.add('bg-slate-800', 'text-white', 'border-blue-500');
+                    activeNav.classList.remove('text-slate-300', 'border-transparent');
+                }
+
+                // Update Header & trigger MathJax
+                const titles = {
+                    dashboard: "Dashboard",
+                    scalars: "Scalars vs Vectors",
+                    vectors: "Vector Sandbox",
+                    kinematics: "Kinematics Lab",
+                    calculator: "Solver Tool",
+                    quiz: "Practice Quiz"
+                };
+                document.getElementById('page-title').textContent = titles[viewId];
+
+                // Safe MathJax refresh
+                safeTypeset();
+
+                // Mobile menu close
+                const sidebar = document.getElementById('sidebar');
+                const navMenu = document.getElementById('nav-menu');
+                if(window.innerWidth < 768) {
+                    navMenu.classList.add('hidden');
+                }
+
+                // Trigger specific view logic
+                if(viewId === 'vectors') vectorSim.resize();
+                if(viewId === 'kinematics') kinematicsLab.initCharts();
+            }
+        };
+
+        // --- DASHBOARD UI ---
+        const updateDashboardUI = () => {
+            const total = 4;
+            const completed = Object.values(appState.progress).filter(v => v).length;
+            const percent = Math.round((completed / total) * 100);
+
+            document.getElementById('sidebar-progress').style.width = `${percent}%`;
+            document.getElementById('sidebar-percent').textContent = `${percent}%`;
+            
+            const heroEl = document.getElementById('hero-percent');
+            if(heroEl) heroEl.textContent = `${percent}%`;
+
+            const scoreEl = document.getElementById('dash-score');
+            if(scoreEl) scoreEl.textContent = appState.quizScore ? `${appState.quizScore}%` : '--';
+
+            const labsEl = document.getElementById('dash-labs');
+            const labCount = (appState.progress.scalars ? 1 : 0) + (appState.progress.vectors ? 1 : 0) + (appState.progress.kinematics ? 1 : 0);
+            if(labsEl) labsEl.textContent = `${labCount}/3`;
+
+            ['scalars', 'vectors', 'kinematics', 'quiz'].forEach(key => {
+                const icon = document.getElementById(`check-${key}`);
+                if(icon) {
+                    if(appState.progress[key]) {
+                        icon.classList.remove('text-slate-200');
+                        icon.classList.add('text-green-500');
+                    }
+                }
+            });
+        };
+
+        // --- MODULE: SCALARS VS VECTORS GAME ---
+        const scalarGame = {
+            items: [
+                { id: 1, text: "50 mph", type: "scalar" },
+                { id: 2, text: "50 mph North", type: "vector" },
+                { id: 3, text: "20 kg", type: "scalar" },
+                { id: 4, text: "-9.8 m/s² Down", type: "vector" },
+                { id: 5, text: "10 meters", type: "scalar" },
+                { id: 6, text: "+10 meters", type: "vector" },
+                { id: 7, text: "Temperature", type: "scalar" },
+                { id: 8, text: "Force", type: "vector" }
+            ],
+            init: () => {
+                const pool = document.getElementById('item-pool');
+                pool.innerHTML = '';
+                scalarGame.items.forEach(item => {
+                    const el = document.createElement('div');
+                    el.className = 'draggable-item bg-white px-4 py-2 rounded shadow border border-slate-200 text-sm font-bold text-slate-700 select-none';
+                    el.draggable = true;
+                    el.textContent = item.text;
+                    el.dataset.type = item.type;
+                    el.dataset.id = item.id;
+                    
+                    el.addEventListener('dragstart', (e) => {
+                        e.dataTransfer.setData('text/plain', JSON.stringify(item));
+                        setTimeout(() => el.classList.add('opacity-50'), 0);
+                    });
+                    el.addEventListener('dragend', () => el.classList.remove('opacity-50'));
+                    
+                    pool.appendChild(el);
+                });
+
+                ['scalar', 'vector'].forEach(type => {
+                    const bin = document.getElementById(`bin-${type}`);
+                    bin.addEventListener('dragover', e => {
+                        e.preventDefault();
+                        bin.classList.add(type === 'scalar' ? 'bg-blue-100' : 'bg-purple-100');
+                    });
+                    bin.addEventListener('dragleave', () => {
+                        bin.classList.remove('bg-blue-100', 'bg-purple-100');
+                    });
+                    bin.addEventListener('drop', e => {
+                        e.preventDefault();
+                        bin.classList.remove('bg-blue-100', 'bg-purple-100');
+                        const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+                        
+                        if (data.type === type) {
+                            const original = document.querySelector(`.draggable-item[data-id="${data.id}"]`);
+                            if(original) {
+                                original.remove();
+                                const placed = document.createElement('div');
+                                placed.className = 'bg-white px-3 py-1 rounded shadow-sm text-xs font-bold mb-2 w-full text-center fade-in';
+                                placed.textContent = data.text;
+                                placed.style.borderLeft = `4px solid ${type === 'scalar' ? '#3b82f6' : '#a855f7'}`;
+                                bin.appendChild(placed);
+                                scalarGame.checkWin();
+                            }
+                        } else {
+                            bin.classList.add('animate-pulse', 'border-red-400');
+                            setTimeout(() => bin.classList.remove('animate-pulse', 'border-red-400'), 500);
+                        }
+                    });
+                });
+            },
+            checkWin: () => {
+                if(document.getElementById('item-pool').children.length === 0) {
+                    document.getElementById('game-feedback').classList.remove('hidden');
+                    appState.progress.scalars = true;
+                    saveState();
+                }
+            }
+        };
+
+        // --- MODULE: VECTOR SIMULATION ---
+        const vectorSim = {
+            canvas: document.getElementById('vectorCanvas'),
+            ctx: document.getElementById('vectorCanvas').getContext('2d'),
+            vectors: [],
+            showResultant: false,
+            
+            resize: () => {
+                const container = document.getElementById('vector-canvas-container');
+                vectorSim.canvas.width = container.clientWidth;
+                vectorSim.canvas.height = container.clientHeight;
+                vectorSim.draw();
+            },
+
+            addVector: (x, y) => {
+                const startX = vectorSim.vectors.length > 0 
+                    ? vectorSim.vectors[vectorSim.vectors.length-1].endX 
+                    : vectorSim.canvas.width / 2;
+                const startY = vectorSim.vectors.length > 0 
+                    ? vectorSim.vectors[vectorSim.vectors.length-1].endY 
+                    : vectorSim.canvas.height / 2;
+
+                vectorSim.vectors.push({
+                    startX, startY, endX: x, endY: y,
+                    dx: x - startX, dy: y - startY
+                });
+                
+                const len = Math.sqrt(Math.pow(x - startX, 2) + Math.pow(y - startY, 2)).toFixed(0);
+                document.getElementById('vec-current').textContent = `${len} px`;
+                
+                vectorSim.draw();
+                appState.progress.vectors = true;
+                saveState();
+            },
+
+            toggleResultant: () => {
+                vectorSim.showResultant = !vectorSim.showResultant;
+                vectorSim.draw();
+            },
+
+            clear: () => {
+                vectorSim.vectors = [];
+                vectorSim.showResultant = false;
+                vectorSim.draw();
+                document.getElementById('vec-total').textContent = "0 px";
+            },
+
+            drawArrow: (fromX, fromY, toX, toY, color) => {
+                const headlen = 10; 
+                const angle = Math.atan2(toY - fromY, toX - fromX);
+                const ctx = vectorSim.ctx;
+                
+                ctx.beginPath();
+                ctx.moveTo(fromX, fromY);
+                ctx.lineTo(toX, toY);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(toX, toY);
+                ctx.lineTo(toX - headlen * Math.cos(angle - Math.PI / 6), toY - headlen * Math.sin(angle - Math.PI / 6));
+                ctx.lineTo(toX - headlen * Math.cos(angle + Math.PI / 6), toY - headlen * Math.sin(angle + Math.PI / 6));
+                ctx.lineTo(toX, toY);
+                ctx.fillStyle = color;
+                ctx.fill();
+            },
+
+            draw: () => {
+                const ctx = vectorSim.ctx;
+                ctx.clearRect(0, 0, vectorSim.canvas.width, vectorSim.canvas.height);
+                
+                // Draw Grid
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 1;
+                const gridSize = 40;
+                
+                for(let x=0; x<vectorSim.canvas.width; x+=gridSize) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x, vectorSim.canvas.height); ctx.stroke(); }
+                for(let y=0; y<vectorSim.canvas.height; y+=gridSize) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(vectorSim.canvas.width, y); ctx.stroke(); }
+
+                // Draw Vectors
+                let totalDx = 0;
+                let totalDy = 0;
+
+                vectorSim.vectors.forEach((v, i) => {
+                    vectorSim.drawArrow(v.startX, v.startY, v.endX, v.endY, '#3b82f6');
+                    // Label
+                    ctx.fillStyle = '#1e293b';
+                    ctx.font = '12px Arial';
+                    ctx.fillText(`v${i+1}`, (v.startX + v.endX)/2, (v.startY + v.endY)/2 - 10);
+                    totalDx += v.dx;
+                    totalDy += v.dy;
+                });
+
+                // Resultant
+                if (vectorSim.showResultant && vectorSim.vectors.length > 0) {
+                    const startX = vectorSim.vectors[0].startX;
+                    const startY = vectorSim.vectors[0].startY;
+                    const endX = vectorSim.vectors[vectorSim.vectors.length-1].endX;
+                    const endY = vectorSim.vectors[vectorSim.vectors.length-1].endY;
+                    
+                    vectorSim.drawArrow(startX, startY, endX, endY, '#ef4444');
+                    
+                    const totalLen = Math.sqrt(totalDx*totalDx + totalDy*totalDy).toFixed(0);
+                    document.getElementById('vec-total').textContent = `${totalLen} px`;
+                }
+            }
+        };
+
+        vectorSim.canvas.addEventListener('mousedown', e => {
+            const rect = vectorSim.canvas.getBoundingClientRect();
+            vectorSim.addVector(e.clientX - rect.left, e.clientY - rect.top);
+        });
+
+
+        // --- MODULE: KINEMATICS LAB ---
+        const kinematicsLab = {
+            running: false,
+            t: 0,
+            params: { vi: 0, a: 2 },
+            animationId: null,
+            chartPos: null,
+            chartVel: null,
+            dataPos: [],
+            dataVel: [],
+            labels: [],
+            lastDotTime: -1,
+
+            initCharts: () => {
+                if(kinematicsLab.chartPos) return;
+                
+                const ctxP = document.getElementById('chart-position').getContext('2d');
+                const ctxV = document.getElementById('chart-velocity').getContext('2d');
+
+                const commonOptions = {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    elements: { point: { radius: 0 } },
+                    scales: { x: { title: { display: true, text: 'Time (s)' } } }
+                };
+
+                kinematicsLab.chartPos = new Chart(ctxP, {
+                    type: 'line',
+                    data: { labels: [], datasets: [{ label: 'Position (m)', data: [], borderColor: '#3b82f6', tension: 0.4 }] },
+                    options: commonOptions
+                });
+
+                kinematicsLab.chartVel = new Chart(ctxV, {
+                    type: 'line',
+                    data: { labels: [], datasets: [{ label: 'Velocity (m/s)', data: [], borderColor: '#9333ea', tension: 0.4 }] },
+                    options: commonOptions
+                });
+            },
+
+            reset: () => {
+                cancelAnimationFrame(kinematicsLab.animationId);
+                kinematicsLab.running = false;
+                kinematicsLab.t = 0;
+                kinematicsLab.lastDotTime = -1;
+                kinematicsLab.dataPos = [];
+                kinematicsLab.dataVel = [];
+                kinematicsLab.labels = [];
+                
+                document.getElementById('btn-play').innerHTML = '<i class="fa-solid fa-play"></i> Start';
+                document.getElementById('sim-car').style.transform = 'translateX(-50%)';
+                document.getElementById('car-label').style.opacity = '0';
+                document.getElementById('motion-diagram').innerHTML = ''; // Clear dots
+                
+                kinematicsLab.updateUI();
+                kinematicsLab.chartPos.data.labels = [];
+                kinematicsLab.chartPos.data.datasets[0].data = [];
+                kinematicsLab.chartPos.update();
+                kinematicsLab.chartVel.data.labels = [];
+                kinematicsLab.chartVel.data.datasets[0].data = [];
+                kinematicsLab.chartVel.update();
+            },
+
+            togglePlay: () => {
+                if(kinematicsLab.running) {
+                    kinematicsLab.running = false;
+                    cancelAnimationFrame(kinematicsLab.animationId);
+                    document.getElementById('btn-play').innerHTML = '<i class="fa-solid fa-play"></i> Resume';
+                } else {
+                    kinematicsLab.running = true;
+                    kinematicsLab.params.vi = parseFloat(document.getElementById('input-vi').value);
+                    kinematicsLab.params.a = parseFloat(document.getElementById('input-a').value);
+                    
+                    // Reset data if starting fresh (t=0)
+                    if(kinematicsLab.t === 0) {
+                        kinematicsLab.dataPos = [];
+                        kinematicsLab.dataVel = [];
+                        kinematicsLab.labels = [];
+                        document.getElementById('motion-diagram').innerHTML = '';
+                    }
+
+                    document.getElementById('btn-play').innerHTML = '<i class="fa-solid fa-pause"></i> Pause';
+                    document.getElementById('car-label').style.opacity = '1';
+                    kinematicsLab.loop();
+                    
+                    appState.progress.kinematics = true;
+                    saveState();
+                }
+            },
+
+            loop: () => {
+                if(!kinematicsLab.running) return;
+                
+                kinematicsLab.t += 0.02; 
+                const t = kinematicsLab.t;
+                const vi = kinematicsLab.params.vi;
+                const a = kinematicsLab.params.a;
+
+                // Physics: x = vit + 1/2at^2
+                const currentX = (vi * t) + (0.5 * a * t * t);
+                const currentV = vi + (a * t);
+
+                // Data Update Rate
+                if(Math.floor(t * 100) % 10 === 0) { // Every 0.1s
+                    kinematicsLab.labels.push(t.toFixed(1));
+                    kinematicsLab.dataPos.push(currentX);
+                    kinematicsLab.dataVel.push(currentV);
+                    
+                    kinematicsLab.chartPos.data.labels = kinematicsLab.labels;
+                    kinematicsLab.chartPos.data.datasets[0].data = kinematicsLab.dataPos;
+                    kinematicsLab.chartPos.update('none');
+
+                    kinematicsLab.chartVel.data.labels = kinematicsLab.labels;
+                    kinematicsLab.chartVel.data.datasets[0].data = kinematicsLab.dataVel;
+                    kinematicsLab.chartVel.update('none');
+                }
+
+                // UI Updates
+                document.getElementById('data-t').textContent = t.toFixed(1);
+                document.getElementById('data-x').textContent = currentX.toFixed(1);
+                document.getElementById('data-v').textContent = currentV.toFixed(1);
+                document.getElementById('data-a').textContent = a.toFixed(1);
+
+                // Visual Scaling: -50m to +50m range mapped to 0-100% width
+                let visualPos = currentX;
+                // Clamping for visual cleanliness only
+                if(visualPos > 60) visualPos = 60;
+                if(visualPos < -60) visualPos = -60;
+                
+                const percent = 50 + visualPos; // 0m = 50%
+                document.getElementById('sim-car').style.left = `${percent}%`;
+                
+                // Car flip logic
+                let scaleX = 1;
+                if(currentV < -0.1) scaleX = -1;
+                document.getElementById('sim-car').style.transform = `translateX(-50%) scaleX(${scaleX})`;
+
+                // Motion Diagram (Dots)
+                const showDots = document.getElementById('toggle-diagram').checked;
+                if(showDots && Math.floor(t) > kinematicsLab.lastDotTime) {
+                    kinematicsLab.lastDotTime = Math.floor(t);
+                    
+                    // Only drop if within visual bounds
+                    if(visualPos >= -50 && visualPos <= 50) {
+                        const dot = document.createElement('div');
+                        dot.className = 'absolute w-2 h-2 bg-yellow-400 rounded-full border border-yellow-600 z-0';
+                        dot.style.left = `calc(${percent}% - 4px)`;
+                        dot.style.bottom = '24px'; // Align with wheel level approx
+                        document.getElementById('motion-diagram').appendChild(dot);
+                    }
+                }
+
+                kinematicsLab.animationId = requestAnimationFrame(kinematicsLab.loop);
+            },
+
+            updateUI: () => {
+                document.getElementById('val-vi').textContent = document.getElementById('input-vi').value;
+                document.getElementById('val-a').textContent = document.getElementById('input-a').value;
+                safeTypeset();
+            }
+        };
+
+        document.getElementById('input-vi').addEventListener('input', kinematicsLab.updateUI);
+        document.getElementById('input-a').addEventListener('input', kinematicsLab.updateUI);
+
+
+        // --- CALCULATOR ---
+        const calculator = {
+            generateProblem: () => {
+                // Clear everything
+                ['calc-vi', 'calc-vf', 'calc-a', 'calc-dx', 'calc-t'].forEach(id => document.getElementById(id).value = '');
+                document.getElementById('calc-results').classList.add('hidden');
+                document.getElementById('calc-error').classList.add('hidden');
+                
+                // Scenarios
+                const scenarios = [
+                    {
+                        type: "Acceleration",
+                        text: (vals) => `A high-speed train starts at ${vals.vi} m/s and accelerates at ${vals.a} m/s² for ${vals.t} seconds. Calculate the final velocity and distance traveled.`,
+                        gen: () => {
+                            const vi = Math.floor(Math.random() * 20);
+                            const a = Math.floor(Math.random() * 5) + 1;
+                            const t = Math.floor(Math.random() * 10) + 5;
+                            return { vi, a, t, unknown: ['vf', 'dx'] };
+                        }
+                    },
+                    {
+                        type: "Braking",
+                        text: (vals) => `A car traveling at ${vals.vi} m/s spots a hazard and brakes, decelerating at ${Math.abs(vals.a)} m/s² until it comes to a complete stop. How far does it travel?`,
+                        gen: () => {
+                            const vi = Math.floor(Math.random() * 20) + 10; // 10-30 m/s
+                            const a = -(Math.floor(Math.random() * 4) + 2); // -2 to -5
+                            return { vi, a, vf: 0, unknown: ['dx', 't'] };
+                        }
+                    },
+                    {
+                        type: "From Rest",
+                        text: (vals) => `A rocket starts from rest and accelerates at ${vals.a} m/s² covering a distance of ${vals.dx} meters. How fast is it going at the end?`,
+                        gen: () => {
+                            const vi = 0;
+                            const a = Math.floor(Math.random() * 8) + 2;
+                            const t = Math.floor(Math.random() * 6) + 4; // Use time to generate valid dx
+                            const dx = 0.5 * a * t * t; // Calculate valid dx
+                            return { vi, a, dx, unknown: ['vf', 't'] }; 
+                        }
+                    },
+                    {
+                        type: "Time Interval",
+                        text: (vals) => `A runner accelerates from ${vals.vi} m/s to ${vals.vf} m/s in ${vals.t} seconds. What was their acceleration?`,
+                        gen: () => {
+                            const vi = Math.floor(Math.random() * 5);
+                            const a = Math.floor(Math.random() * 3) + 1;
+                            const t = Math.floor(Math.random() * 5) + 3;
+                            const vf = vi + (a * t);
+                            return { vi, vf, t, unknown: ['a', 'dx'] };
+                        }
+                    }
+                ];
+
+                const scenario = scenarios[Math.floor(Math.random() * scenarios.length)];
+                const vals = scenario.gen();
+                
+                // Display Text
+                const probText = document.getElementById('calc-problem-text');
+                probText.textContent = scenario.text(vals);
+                probText.classList.remove('hidden');
+
+                // Fill Knowns
+                if (vals.vi !== undefined) document.getElementById('calc-vi').value = vals.vi;
+                if (vals.vf !== undefined) document.getElementById('calc-vf').value = vals.vf;
+                if (vals.a !== undefined) document.getElementById('calc-a').value = vals.a;
+                if (vals.dx !== undefined) document.getElementById('calc-dx').value = parseFloat(vals.dx.toFixed(2)); // Handle floats
+                if (vals.t !== undefined) document.getElementById('calc-t').value = vals.t;
+
+                // Smooth scroll
+                document.getElementById('view-calculator').scrollIntoView({behavior: 'smooth'});
+            },
+
+            solve: () => {
+                const inputs = {
+                    vi: document.getElementById('calc-vi').value,
+                    vf: document.getElementById('calc-vf').value,
+                    a: document.getElementById('calc-a').value,
+                    dx: document.getElementById('calc-dx').value,
+                    t: document.getElementById('calc-t').value
+                };
+
+                let knowns = 0;
+                for(let k in inputs) if(inputs[k] !== "") knowns++;
+
+                const outDiv = document.getElementById('calc-output');
+                const resDiv = document.getElementById('calc-results');
+                const errDiv = document.getElementById('calc-error');
+
+                if(knowns !== 3) {
+                    resDiv.classList.add('hidden');
+                    errDiv.classList.remove('hidden');
+                    return;
+                }
+
+                errDiv.classList.add('hidden');
+                resDiv.classList.remove('hidden');
+                
+                let vi = inputs.vi ? parseFloat(inputs.vi) : null;
+                let vf = inputs.vf ? parseFloat(inputs.vf) : null;
+                let a = inputs.a ? parseFloat(inputs.a) : null;
+                let dx = inputs.dx ? parseFloat(inputs.dx) : null;
+                let t = inputs.t ? parseFloat(inputs.t) : null;
+
+                let steps = [];
+
+                try {
+                    // Solver Logic with LaTeX steps
+                    if (vi !== null && vf !== null && a !== null) {
+                        steps.push(`<div class="math-step"><strong>Given:</strong> $v_i=${vi}, v_f=${vf}, a=${a}$</div>`);
+                        
+                        // Find t
+                        t = (vf - vi) / a;
+                        steps.push(`<div class="math-step"><strong>Step 1: Find time ($t$)</strong><br>
+                        Using $v_f = v_i + at$:<br>
+                        $$t = \\frac{v_f - v_i}{a} = \\frac{${vf} - ${vi}}{${a}} = \\mathbf{${t.toFixed(2)}\\text{ s}}$$</div>`);
+                        
+                        // Find dx
+                        dx = vi*t + 0.5*a*t*t;
+                        steps.push(`<div class="math-step"><strong>Step 2: Find displacement ($\\Delta x$)</strong><br>
+                        Using $\\Delta x = v_i t + \\frac{1}{2}at^2$:<br>
+                        $$\\Delta x = (${vi})(${t.toFixed(2)}) + 0.5(${a})(${t.toFixed(2)})^2 = \\mathbf{${dx.toFixed(2)}\\text{ m}}$$</div>`);
+                    }
+                    else if (vi !== null && vf !== null && t !== null) {
+                        steps.push(`<div class="math-step"><strong>Given:</strong> $v_i=${vi}, v_f=${vf}, t=${t}$</div>`);
+                        
+                        a = (vf - vi) / t;
+                        steps.push(`<div class="math-step"><strong>Step 1: Find acceleration ($a$)</strong><br>
+                        $$a = \\frac{v_f - v_i}{t} = \\frac{${vf} - ${vi}}{${t}} = \\mathbf{${a.toFixed(2)}\\text{ m/s}^2}$$</div>`);
+                        
+                        dx = 0.5 * (vi + vf) * t;
+                        steps.push(`<div class="math-step"><strong>Step 2: Find displacement ($\\Delta x$)</strong><br>
+                        $$\\Delta x = \\frac{1}{2}(v_i + v_f)t = 0.5(${vi} + ${vf})(${t}) = \\mathbf{${dx.toFixed(2)}\\text{ m}}$$</div>`);
+                    }
+                    else if (vi !== null && a !== null && t !== null) {
+                         steps.push(`<div class="math-step"><strong>Given:</strong> $v_i=${vi}, a=${a}, t=${t}$</div>`);
+                         
+                         vf = vi + a*t;
+                         steps.push(`<div class="math-step"><strong>Step 1: Find final velocity ($v_f$)</strong><br>
+                         $$v_f = v_i + at = ${vi} + (${a})(${t}) = \\mathbf{${vf.toFixed(2)}\\text{ m/s}}$$</div>`);
+                         
+                         dx = vi*t + 0.5*a*t*t;
+                         steps.push(`<div class="math-step"><strong>Step 2: Find displacement ($\\Delta x$)</strong><br>
+                         $$\\Delta x = (${vi})(${t}) + 0.5(${a})(${t})^2 = \\mathbf{${dx.toFixed(2)}\\text{ m}}$$</div>`);
+                    }
+                    else if (vi !== null && a !== null && dx !== null) {
+                        steps.push(`<div class="math-step"><strong>Given:</strong> $v_i=${vi}, a=${a}, \\Delta x=${dx}$</div>`);
+                        
+                        const vf2 = vi*vi + 2*a*dx;
+                        if(vf2 < 0) throw "Complex root";
+                        vf = Math.sqrt(vf2);
+                        
+                        steps.push(`<div class="math-step"><strong>Step 1: Find final velocity ($v_f$)</strong><br>
+                        Using $v_f^2 = v_i^2 + 2a\\Delta x$:<br>
+                        $$v_f = \\sqrt{${vi}^2 + 2(${a})(${dx})} = \\mathbf{${vf.toFixed(2)}\\text{ m/s}}$$</div>`);
+                        
+                        t = (vf - vi) / a;
+                        steps.push(`<div class="math-step"><strong>Step 2: Find time ($t$)</strong><br>
+                        $$t = \\frac{v_f - v_i}{a} = \\frac{${vf.toFixed(2)} - ${vi}}{${a}} = \\mathbf{${t.toFixed(2)}\\text{ s}}$$</div>`);
+                    }
+                    else if (dx !== null && vf !== null && a !== null) {
+                         steps.push(`<div class="math-step"><strong>Given:</strong> $\\Delta x=${dx}, v_f=${vf}, a=${a}$</div>`);
+                         
+                         const vi2 = vf*vf - 2*a*dx;
+                         if(vi2 < 0) throw "Complex root";
+                         vi = Math.sqrt(vi2);
+                         
+                         steps.push(`<div class="math-step"><strong>Step 1: Find initial velocity ($v_i$)</strong><br>
+                         Using $v_f^2 = v_i^2 + 2a\\Delta x \\implies v_i = \\sqrt{v_f^2 - 2a\\Delta x}$:<br>
+                         $$v_i = \\sqrt{${vf}^2 - 2(${a})(${dx})} = \\mathbf{${vi.toFixed(2)}\\text{ m/s}}$$</div>`);
+                         
+                         t = (vf - vi)/a;
+                         steps.push(`<div class="math-step"><strong>Step 2: Find time ($t$)</strong><br>
+                         $$t = \\frac{v_f - v_i}{a} = \\mathbf{${t.toFixed(2)}\\text{ s}}$$</div>`);
+                    }
+                    else {
+                        steps.push(`<div class="math-step text-red-600">This specific combination of variables is not currently supported by the solver logic, or requires quadratic roots. Try ensuring you have $v_i$, $a$, or $t$.</div>`);
+                    }
+
+                    outDiv.innerHTML = steps.join('');
+                    // Re-render LaTeX
+                    safeTypeset([outDiv]);
+
+                } catch (e) {
+                    outDiv.innerHTML = `<div class="text-red-600 p-4 bg-red-50 rounded"><strong>Calculation Error:</strong> The values entered resulted in a mathematical impossibility (e.g., square root of a negative number). Check your inputs.</div>`;
+                }
+            }
+        };
+
+
+        // --- QUIZ ---
+        const quiz = {
+            questions: [
+                { q: "Which of the following is a Vector quantity?", options: ["Speed", "Mass", "Displacement", "Temperature"], correct: 2 },
+                { q: "If you walk 10m North and 10m South, what is your displacement?", options: ["20m", "0m", "10m North", "10m South"], correct: 1 },
+                { q: "The slope of a Velocity vs Time graph represents:", options: ["Position", "Acceleration", "Displacement", "Speed"], correct: 1 },
+                { q: "A car has constant negative acceleration and positive velocity. It is:", options: ["Speeding up", "Slowing down", "Moving backwards", "Stopped"], correct: 1 },
+                { q: "Which equation is NOT valid for constant acceleration?", options: ["$v = d/t$", "$v_f = v_i + at$", "$\\Delta x = v_i t + \\frac{1}{2}at^2$", "$v_f^2 = v_i^2 + 2a\\Delta x$"], correct: 0 }
+            ],
+            score: 0,
+            
+            init: () => {
+                const container = document.getElementById('quiz-container');
+                container.innerHTML = '';
+                
+                quiz.questions.forEach((q, idx) => {
+                    const qEl = document.createElement('div');
+                    qEl.className = 'mb-6 border-b border-slate-100 pb-6 last:border-0';
+                    qEl.innerHTML = `
+                        <p class="font-bold text-lg text-slate-800 mb-3">${idx+1}. ${q.q}</p>
+                        <div class="space-y-2">
+                            ${q.options.map((opt, i) => `
+                                <label class="flex items-center p-3 rounded border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+                                    <input type="radio" name="q${idx}" value="${i}" class="mr-3 h-4 w-4 text-blue-600">
+                                    <span class="text-slate-700">${opt}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                    `;
+                    container.appendChild(qEl);
+                });
+
+                const submitBtn = document.createElement('button');
+                submitBtn.textContent = "Submit Answers";
+                submitBtn.className = "w-full bg-blue-600 text-white font-bold py-3 rounded-lg shadow hover:bg-blue-700 transition";
+                submitBtn.onclick = quiz.grade;
+                container.appendChild(submitBtn);
+                
+                // Typeset quiz math
+                setTimeout(() => safeTypeset(), 100);
+            },
+
+            grade: () => {
+                let correctCount = 0;
+                const inputs = document.querySelectorAll('input[type="radio"]:checked');
+                if(inputs.length < quiz.questions.length) {
+                    alert("Please answer all questions.");
+                    return;
+                }
+
+                inputs.forEach(inp => {
+                    const qIdx = parseInt(inp.name.substring(1));
+                    const val = parseInt(inp.value);
+                    if(val === quiz.questions[qIdx].correct) correctCount++;
+                });
+
+                quiz.score = Math.round((correctCount / quiz.questions.length) * 100);
+                
+                document.getElementById('quiz-container').classList.add('hidden');
+                document.getElementById('quiz-results').classList.remove('hidden');
+                document.getElementById('result-score').textContent = `${correctCount}/${quiz.questions.length} (${quiz.score}%)`;
+                document.getElementById('result-icon').textContent = quiz.score >= 80 ? "🏆" : (quiz.score >= 60 ? "👍" : "📚");
+                
+                appState.quizScore = quiz.score;
+                appState.progress.quiz = true;
+                saveState();
+            },
+
+            restart: () => {
+                document.getElementById('quiz-container').classList.remove('hidden');
+                document.getElementById('quiz-results').classList.add('hidden');
+                document.querySelectorAll('input[type="radio"]').forEach(el => el.checked = false);
+            }
+        };
+
+
+        // --- INIT ---
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+                document.getElementById('nav-menu').classList.toggle('hidden');
+            });
+
+            scalarGame.init();
+            quiz.init();
+            vectorSim.resize();
+
+            updateDashboardUI();
+            router.navigate('dashboard');
+        });
+
+        window.addEventListener('resize', () => {
+            if(!document.getElementById('view-vectors').classList.contains('hidden')) {
+                vectorSim.resize();
+            }
+        });
+
+    </script>
+
+    <!-- BG Patterns -->
+    <style>
+        .bg-grid-pattern {
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+    </style>
+</body>
+</html>
